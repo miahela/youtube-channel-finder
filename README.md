@@ -2,7 +2,9 @@
 
 A Python script that searches YouTube for a keyword or hashtag and saves the matching channels to a CSV file. It keeps only channels in a set subscriber range (2,000 to 50,000 by default), which is useful for building a list of mid-sized creators without checking channels one by one.
 
-<!-- Screenshot placeholder: add docs/screenshot.png, then replace this comment with ![Terminal run and CSV output](docs/screenshot.png) -->
+![Terminal run and CSV output on sample data](docs/screenshot.png)
+
+*Sample data: the real script run against fake API responses, not live YouTube results.*
 
 ## What it does
 
@@ -35,7 +37,7 @@ pip install -r requirements.txt
 python youtube-channel-finder.py
 ```
 
-Type a search term, then approve access in the browser window that opens. Sign-in is asked for on every run, since no token is saved.
+Type a search term, then approve access in the browser window that opens. The script asks for read-only access (`youtube.readonly`). Sign-in is asked for on every run, since no token is saved.
 
 ## Configuration
 

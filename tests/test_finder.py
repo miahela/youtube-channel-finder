@@ -52,6 +52,13 @@ class MainTests(unittest.TestCase):
         rows, _, _ = self.run_main({"gone": {"pageInfo": {"totalResults": 0}}, "ok": channel(5000)})
         self.assertEqual([row[0] for row in rows], ["Channel 5000"])
 
+    def test_sign_in_asks_for_read_only_access(self):
+        with mock.patch.object(finder.google_auth_oauthlib.flow.InstalledAppFlow,
+                               "from_client_secrets_file", side_effect=SystemExit) as from_file, \
+                self.assertRaises(SystemExit):
+            finder.main("test")
+        self.assertEqual(from_file.call_args.args[1], ["https://www.googleapis.com/auth/youtube.readonly"])
+
     def test_https_check_is_not_disabled(self):
         with mock.patch.dict(os.environ, {}, clear=True):
             _, _, env = self.run_main({"ok": channel(5000)})

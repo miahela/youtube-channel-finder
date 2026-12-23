@@ -6,7 +6,7 @@ import google_auth_oauthlib.flow
 import googleapiclient.discovery
 from dotenv import load_dotenv
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.force-ssl"]
+SCOPES = ["https://www.googleapis.com/auth/youtube.readonly"]
 MIN_SUBSCRIBERS = 2000
 MAX_SUBSCRIBERS = 50000
 
