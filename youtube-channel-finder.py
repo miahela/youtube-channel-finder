@@ -1,8 +1,10 @@
 import os
 import csv
+from pathlib import Path
 
 import google_auth_oauthlib.flow
 import googleapiclient.discovery
+from dotenv import load_dotenv
 
 SCOPES = ["https://www.googleapis.com/auth/youtube.force-ssl"]
 MIN_SUBSCRIBERS = 2000
@@ -10,12 +12,13 @@ MAX_SUBSCRIBERS = 50000
 
 
 def main(query):
-    # Disable OAuthlib's HTTPS verification when running locally.
-    # *DO NOT* leave this option enabled in production.
-    os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
+    client_secret_file = os.getenv("YT_CLIENT_SECRET_FILE", "client_secret.json")
+    output_file = os.getenv("YT_OUTPUT_FILE", "data.csv")
+    min_subscribers = int(os.getenv("YT_MIN_SUBSCRIBERS", MIN_SUBSCRIBERS))
+    max_subscribers = int(os.getenv("YT_MAX_SUBSCRIBERS", MAX_SUBSCRIBERS))
 
     flow = google_auth_oauthlib.flow.InstalledAppFlow.from_client_secrets_file(
-        "client_secret.json", SCOPES
+        client_secret_file, SCOPES
     )
     credentials = flow.run_local_server(port=0)
     youtube = googleapiclient.discovery.build("youtube", "v3", credentials=credentials)
@@ -23,7 +26,7 @@ def main(query):
     seen_channel_ids = set()
     next_page_token = None
 
-    with open("data.csv", "w", encoding="utf-8", newline="") as f:
+    with open(output_file, "w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["Title", "Url", "Viewers", "Subscribers"])
 
@@ -46,7 +49,7 @@ def main(query):
                     id=channel_id
                 ).execute()
 
-                if not response_channel["items"]:
+                if not response_channel.get("items"):
                     continue
 
                 channel = response_channel["items"][0]
@@ -56,7 +59,7 @@ def main(query):
                     continue
 
                 subscribers = int(stats["subscriberCount"])
-                if not (MIN_SUBSCRIBERS <= subscribers <= MAX_SUBSCRIBERS):
+                if not (min_subscribers <= subscribers <= max_subscribers):
                     continue
 
                 writer.writerow([
@@ -73,5 +76,6 @@ def main(query):
 
 
 if __name__ == "__main__":
+    load_dotenv(Path(__file__).with_name(".env"))
     search_query = input("Enter the hashtags that you want to search by: ")
     main(search_query)

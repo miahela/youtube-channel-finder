@@ -1,9 +1,10 @@
-# Google OAuth credentials — never commit these
+# Google OAuth credentials, never commit these
 client_secret*.json
+!client_secret.example.json
 token.json
 
 # Script output
-data.csv
+*.csv
 
 # IDE
 .idea/

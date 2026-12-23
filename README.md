@@ -1,61 +1,71 @@
-# YouTube Channel Scraper
+# YouTube Channel Finder
 
-A Python script that searches YouTube for channels matching a given hashtag or keyword and exports results to a CSV file. Filters channels by subscriber count to focus on mid-sized creators (2k–50k subscribers by default).
+A Python script that searches YouTube for a keyword or hashtag and saves the matching channels to a CSV file. It keeps only channels in a set subscriber range (2,000 to 50,000 by default), which is useful for building a list of mid-sized creators without checking channels one by one.
+
+<!-- Screenshot placeholder: add docs/screenshot.png, then replace this comment with ![Terminal run and CSV output](docs/screenshot.png) -->
 
 ## What it does
 
-1. Prompts for a search query / hashtag
-2. Queries the YouTube Data API v3 for matching videos
-3. Deduplicates results by channel
-4. Filters out channels with hidden subscriber counts or outside the configured subscriber range
-5. Writes matching channels to `data.csv` with: **Title**, **URL**, **Total Views**, **Subscribers**
+1. Signs you in to Google in your browser
+2. Searches the YouTube Data API v3 and pages through the results
+3. Looks up each channel once
+4. Skips channels that hide their subscriber count or fall outside the range
+5. Writes the rest to `data.csv` with the columns `Title`, `Url`, `Viewers` (total channel views) and `Subscribers`
 
 ## Setup
 
-### 1. Clone the repo
+You need Python 3.10 or newer.
 
 ```bash
-git clone https://github.com/your-username/yt-scraper.git
-cd yt-scraper
-```
-
-### 2. Install dependencies
-
-```bash
+git clone https://github.com/miahela/youtube-channel-finder.git
+cd youtube-channel-finder
 pip install -r requirements.txt
 ```
 
-### 3. Get Google API credentials
+### Google API credentials
 
-1. Go to the [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project (or use an existing one)
-3. Enable the **YouTube Data API v3**
-4. Go to **APIs & Services > Credentials** and create an **OAuth 2.0 Client ID** (Desktop app)
-5. Download the credentials JSON file and rename it to `client_secret.json` in the project root
+1. Open the [Google Cloud Console](https://console.cloud.google.com/) and create or pick a project.
+2. Enable **YouTube Data API v3**.
+3. Under **APIs & Services > Credentials**, create an **OAuth client ID** of type **Desktop app**. If the app is in testing mode, add your Google account as a test user.
+4. Download the JSON file and save it as `client_secret.json` in the project folder. `client_secret.example.json` shows the expected shape.
 
-> See `client_secret.example.json` for the expected file format.
-
-### 4. Run
+## Run
 
 ```bash
-python yt_scraper.py
+python youtube-channel-finder.py
 ```
 
-You'll be prompted to authenticate via Google and then enter a search term. Results are saved to `data.csv`.
+Type a search term, then approve access in the browser window that opens. Sign-in is asked for on every run, since no token is saved.
 
 ## Configuration
 
-The subscriber filter is set in `yt_scraper.py`:
+All settings are optional. Copy `.env.example` to `.env` and edit, or set them as environment variables.
 
-```python
-if int(channel_subscribers) < 2000 or int(channel_subscribers) > 50000:
-    continue
+| Variable | Default |
+| --- | --- |
+| `YT_CLIENT_SECRET_FILE` | `client_secret.json` |
+| `YT_OUTPUT_FILE` | `data.csv` |
+| `YT_MIN_SUBSCRIBERS` | `2000` |
+| `YT_MAX_SUBSCRIBERS` | `50000` |
+
+Relative paths are resolved from the folder you run the script in.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests
 ```
 
-Adjust these values to target a different audience size.
+The tests fake the Google client, so they need no credentials or network.
 
-## Notes
+## Stack
 
-- `client_secret.json` and `data.csv` are gitignored — never commit credentials
-- The script uses OAuth 2.0 console flow, so you'll need to paste an authorization code on first run
-- YouTube Data API v3 has a daily quota limit (10,000 units by default); each search page costs 100 units
+Python, google-api-python-client, google-auth-oauthlib, python-dotenv.
+
+## Known limits
+
+- API quota: by default Google allows 100 search calls a day, and each page of up to 50 results is one call. Channel lookups use 1 unit each from the separate 10,000 unit daily quota. See [quota costs](https://developers.google.com/youtube/v3/determine_quota_cost).
+- When the quota runs out the script stops with an error. Rows already written stay in the file.
+- The output file is overwritten on each run.
+- Channel titles are written to the CSV as they are. Be careful opening results in a spreadsheet, since a title starting with `=` can be read as a formula.
+- `client_secret.json` and CSV files are gitignored. Never commit credentials.
